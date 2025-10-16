@@ -1,0 +1,29 @@
+{
+  "name": "bank-salad-household-book",
+  "version": "1.0.0",
+  "description": "뱅크샐러드 API를 활용한 PC 가계부 웹 애플리케이션",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "backend": "uvicorn main:app --reload --host 0.0.0.0 --port 8000"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.8.0",
+    "axios": "^1.6.0",
+    "recharts": "^2.8.0",
+    "lucide-react": "^0.294.0",
+    "date-fns": "^2.30.0",
+    "clsx": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.37",
+    "@types/react-dom": "^18.2.15",
+    "@vitejs/plugin-react": "^4.1.1",
+    "vite": "^5.0.0",
+    "typescript": "^5.2.2"
+  }
+}
