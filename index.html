@@ -1,0 +1,1159 @@
+<meta charset="utf-8">
+<title>뱅 콘솔</title>
+<style>
+  :root{
+    --bg:#0c0c0c;
+    --frame:#1b1b1b;
+    --edge:#2a2a2a;
+    --ink:#cccccc;
+    --dim:#767676;
+    --accent:#e74856;
+  }
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #141414 0%, #070707 70%, #050505 100%);
+    color:var(--ink);
+    font-family:"D2Coding","Menlo","Consolas","DejaVu Sans Mono",monospace;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    width:100%;
+    max-width:1180px;
+    padding:16px;
+    padding-block:20px;
+    box-sizing:border-box;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .topbar{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .topbar h1{
+    font-size:15px;
+    letter-spacing:.28em;
+    margin:0;
+    color:var(--accent);
+    text-transform:uppercase;
+    font-weight:700;
+  }
+  .topbar .sub{
+    font-size:12px;
+    color:var(--dim);
+    letter-spacing:.04em;
+  }
+  .screen{
+    position:relative;
+    background:var(--bg);
+    border:1px solid var(--edge);
+    border-radius:8px;
+    box-shadow:0 0 0 1px #000, 0 22px 60px rgba(0,0,0,.6), inset 0 0 90px rgba(0,0,0,.7);
+    overflow:hidden;
+    padding:10px;
+  }
+  .screen::after{
+    /* subtle scanlines */
+    content:"";
+    position:absolute;inset:0;
+    pointer-events:none;
+    background:repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, rgba(0,0,0,0) 1px 3px);
+    mix-blend-mode:overlay;
+    opacity:.5;
+  }
+  canvas{
+    display:block;
+    width:100%;
+    height:auto;
+    image-rendering:auto;
+  }
+  .console-bar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--frame);
+    border:1px solid var(--edge);
+    border-radius:8px;
+    padding:10px 12px;
+  }
+  .console-bar .prompt{
+    color:var(--accent);
+    font-weight:700;
+    letter-spacing:.05em;
+    flex:0 0 auto;
+  }
+  #cmd{
+    flex:1 1 auto;
+    background:#000;
+    border:1px solid var(--edge);
+    border-radius:5px;
+    color:#f2f2f2;
+    font:inherit;
+    font-size:15px;
+    padding:9px 11px;
+    outline:none;
+    min-width:0;
+  }
+  #cmd:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(231,72,86,.25);}
+  #send{
+    flex:0 0 auto;
+    background:var(--accent);
+    color:#0c0c0c;
+    border:none;
+    border-radius:5px;
+    font:inherit;
+    font-weight:700;
+    padding:9px 16px;
+    cursor:pointer;
+    letter-spacing:.05em;
+  }
+  #send:active{transform:translateY(1px);}
+  .hint{
+    font-size:12px;
+    color:var(--dim);
+    line-height:1.6;
+  }
+  .hint b{color:var(--ink);font-weight:600;}
+  .hint .k{color:#f9f1a5;}
+  .mutebtn{
+    background:transparent;border:1px solid var(--edge);color:var(--dim);
+    border-radius:5px;font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;
+  }
+  .mutebtn[aria-pressed="true"]{color:#16c60c;border-color:#16c60c;}
+  @media (max-width:520px){
+    .topbar h1{letter-spacing:.18em;}
+  }
+</style>
+
+<div class="wrap">
+  <div class="topbar">
+    <h1>B&nbsp;A&nbsp;N&nbsp;G</h1>
+    <span class="sub">2019 C 콘솔 프로젝트 · 웹 이식판 · 4~7인 핫시트</span>
+    <button id="mute" class="mutebtn" aria-pressed="true" title="효과음 켜기/끄기">효과음 ON</button>
+  </div>
+
+  <div class="screen">
+    <canvas id="tty" width="1710" height="1088" aria-label="뱅 게임 콘솔 화면"></canvas>
+  </div>
+
+  <div class="console-bar">
+    <span class="prompt">&gt;</span>
+    <input id="cmd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off"
+           spellcheck="false" aria-label="명령 입력" placeholder="화면 안내에 따라 입력하고 Enter" />
+    <button id="send">Enter</button>
+  </div>
+
+  <p class="hint">
+    <b>조작:</b> 화면 아래쪽 안내를 보고 아래 입력창에 <span class="k">숫자</span>나 글자를 치고 <span class="k">Enter</span>.
+    "아무키나 누르십시오"는 그냥 <span class="k">Enter</span>. 예/아니오는 <span class="k">z</span>=아니오, 나머지=예.
+    카드 사용은 번호(<b>뱅 0 · 빗나감 1 · 맥주 2 · 은행 3 · 역마차 4 · 기관총 5 · 인디언 6 · 주점 7 · 캣벌로우 8 · 강탈 9 · 잡화점 10 · 결투 11</b>),
+    <b>차례 넘기기 -1</b>. 대상 지정은 좌석 앞 <span class="k">[번호]</span>.
+  </p>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   BANG! — Windows 콘솔 C 게임(2019)의 웹 이식판.
+   원작 main.c 의 게임 규칙/텍스트/색을 최대한 그대로 옮기고,
+   Windows 콘솔(SetConsoleTextAttribute / gotoxy / cls / _kbhit)을
+   캔버스 문자 그리드로 재현한다.
+   ========================================================================= */
+
+/* ---------- 가상 콘솔(문자 그리드) ---------- */
+const COLS = 190, ROWS = 64;
+const CELL_W = 9, CELL_H = 17;
+const FONT_PX = 15;
+
+// Windows 10 콘솔 팔레트 (SetConsoleTextAttribute 색상 코드 0~15)
+const PALETTE = [
+  "#0c0c0c", // 0 black
+  "#0037da", // 1 dark blue
+  "#13a10e", // 2 dark green
+  "#3a96dd", // 3 dark cyan (하늘)
+  "#c50f1f", // 4 dark red
+  "#881798", // 5 dark magenta (보라)
+  "#c19c00", // 6 dark yellow (어두운 노랑)
+  "#cccccc", // 7 gray (기본)
+  "#767676", // 8 dark gray (짙은 회색)
+  "#3b78ff", // 9 blue (부관)
+  "#16c60c", // 10 green (초록)
+  "#61d6d6", // 11 bright cyan
+  "#e74856", // 12 bright red (연한 빨강)
+  "#b4009e", // 13 bright magenta
+  "#f9f1a5", // 14 yellow (노랑)
+  "#f2f2f2", // 15 white (진한 흰색)
+];
+
+const cvs = document.getElementById("tty");
+const ctx = cvs.getContext("2d");
+
+// hi-dpi 렌더링
+(function setupDPR(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cvs.width = COLS * CELL_W * dpr;
+  cvs.height = ROWS * CELL_H * dpr;
+  ctx.scale(dpr, dpr);
+})();
+
+const grid = [];
+for (let y = 0; y < ROWS; y++){
+  grid.push(new Array(COLS).fill(null));
+}
+let curX = 0, curY = 0, curColor = 7;
+
+function isWide(cp){
+  return (cp >= 0x1100 && cp <= 0x115F) ||
+         (cp >= 0x2E80 && cp <= 0xA4CF) ||   // CJK, Hangul jamo, symbols
+         (cp >= 0xAC00 && cp <= 0xD7A3) ||   // Hangul syllables
+         (cp >= 0xF900 && cp <= 0xFAFF) ||
+         (cp >= 0xFE30 && cp <= 0xFE4F) ||
+         (cp >= 0xFF00 && cp <= 0xFF60) ||
+         (cp >= 0xFFE0 && cp <= 0xFFE6) ||
+         cp === 0x25A0 || cp === 0x25A1 ||    // ■ □
+         cp === 0x00D7 ||                     // ×
+         cp === 0x2605 || cp === 0x2606 || cp === 0x25CF;
+}
+
+function cls(){
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++) grid[y][x] = null;
+  curX = 0; curY = 0;
+}
+function gotoxy(x, y){ curX = x; curY = y; }
+function setColor(c){ curColor = c; }
+
+function putChar(ch){
+  if (ch === "\n"){ curX = 0; curY++; return; }
+  if (curY < 0 || curY >= ROWS) { curX++; return; }
+  const cp = ch.codePointAt(0);
+  const wide = isWide(cp);
+  if (curX >= COLS){ curX = 0; curY++; if (curY >= ROWS) return; }
+  grid[curY][curX] = { ch, col: curColor, wide };
+  curX++;
+  if (wide){
+    if (curX < COLS) grid[curY][curX] = { ch: "", col: curColor, cont: true };
+    curX++;
+  }
+}
+function print(str){ for (const ch of String(str)) putChar(ch); }
+function P(str, color){ const p = curColor; setColor(color); print(str); setColor(p); }
+
+let renderQueued = false;
+function flush(){
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(render);
+}
+function render(){
+  renderQueued = false;
+  ctx.fillStyle = PALETTE[0];
+  ctx.fillRect(0, 0, COLS * CELL_W, ROWS * CELL_H);
+  ctx.textBaseline = "middle";
+  const baseFont = FONT_PX + 'px "D2Coding","Menlo","Consolas","DejaVu Sans Mono",monospace';
+  for (let y = 0; y < ROWS; y++){
+    const row = grid[y];
+    const cy = y * CELL_H + CELL_H / 2 + 0.5;
+    for (let x = 0; x < COLS; x++){
+      const cell = row[x];
+      if (!cell || cell.cont || cell.ch === "" || cell.ch === " ") continue;
+      ctx.fillStyle = PALETTE[cell.col] || "#cccccc";
+      ctx.font = baseFont;
+      if (cell.wide){
+        ctx.textAlign = "center";
+        ctx.fillText(cell.ch, x * CELL_W + CELL_W, cy);
+      } else {
+        ctx.textAlign = "center";
+        ctx.fillText(cell.ch, x * CELL_W + CELL_W / 2, cy);
+      }
+    }
+  }
+}
+
+/* ---------- 입력 (async) ---------- */
+const cmd = document.getElementById("cmd");
+const sendBtn = document.getElementById("send");
+let inputResolver = null;
+
+function askInput(){
+  return new Promise(res => {
+    inputResolver = res;
+    cmd.focus();
+  });
+}
+function submitInput(){
+  if (!inputResolver) { cmd.value = ""; return; }
+  const v = cmd.value;
+  cmd.value = "";
+  const r = inputResolver;
+  inputResolver = null;
+  r(v);
+}
+cmd.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); submitInput(); } });
+sendBtn.addEventListener("click", () => submitInput());
+document.querySelector(".screen").addEventListener("click", () => cmd.focus());
+
+async function readLine(){ return (await askInput()).trim(); }
+async function readInt(){ const n = parseInt(await askInput(), 10); return isNaN(n) ? -999 : n; }
+async function readChar(){ const s = await askInput(); return s.length ? s[0].toLowerCase() : "\0"; }
+const anyKey = readLine;   // "아무키나 누르십시오" == Enter
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- 사운드 (파일 없이 WebAudio 합성) ---------- */
+let audioCtx = null, soundOn = true;
+const muteBtn = document.getElementById("mute");
+muteBtn.addEventListener("click", () => {
+  soundOn = !soundOn;
+  muteBtn.setAttribute("aria-pressed", String(soundOn));
+  muteBtn.textContent = soundOn ? "효과음 ON" : "효과음 OFF";
+});
+function tone(freq, dur, type, vol){
+  if (!soundOn) return;
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol || 0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur);
+  }catch(e){}
+}
+// 원작 사운드 지점 대응(파일 대신 짧은 톤)
+function playSound(name){
+  switch(name){
+    case "BANG":  tone(180,0.09,"square",0.18); setTimeout(()=>tone(90,0.12,"sawtooth",0.16),40); break;
+    case "MISS":  tone(880,0.07,"sine",0.1); setTimeout(()=>tone(1200,0.08,"sine",0.09),60); break;
+    case "BEER":  tone(500,0.12,"triangle",0.12); setTimeout(()=>tone(700,0.12,"triangle",0.1),90); break;
+    case "COIN":  tone(988,0.07,"square",0.1); setTimeout(()=>tone(1319,0.12,"square",0.1),70); break;
+    case "HORSE": tone(300,0.06,"square",0.1); setTimeout(()=>tone(300,0.06,"square",0.1),120); setTimeout(()=>tone(300,0.06,"square",0.1),240); break;
+    case "INDIAN":tone(420,0.1,"triangle",0.12); setTimeout(()=>tone(360,0.12,"triangle",0.12),110); break;
+    case "CUT":   tone(1400,0.05,"sawtooth",0.1); break;
+    case "CAT":   tone(700,0.05,"sine",0.08); setTimeout(()=>tone(500,0.07,"sine",0.08),60); break;
+    default: break;
+  }
+}
+
+/* ============================ 게임 상태 ============================ */
+const CARDSIZE = 80;
+let CCard = new Array(CARDSIZE).fill(-1);
+let e = 0;                       // 덱 포인터
+let people = 0;                  // 총 인원(고정)
+let boan_num=0, baesin_num=0, boo_num=0, mubub_num=0;
+let bang_check = 0;              // 0=뱅 가능, 1=사용함
+let tmp2 = 0;                    // 이번 턴 드로우 여부
+let win = 0;
+
+// 카드 enum
+const BANG=0, MISS=1, BEER=2, BANK=3, BANK2=4, GUN=5, INDIAN=6,
+      SALOON=7, BALOU=8, PANIC=9, STORE=10, FIGHT=11;
+
+// 플레이어
+function makePlayer(){
+  return { name:"", yeokhal:0, skill:0, card:new Array(10).fill(-1),
+           hp:0, turn:0, seat_X:0, seat_Y:0, mhp:0 };
+}
+let player = [];
+for (let i=0;i<7;i++) player.push(makePlayer());
+
+/* ---------- 덱 ---------- */
+function random(){                 // 원작 random(): 덱 카드 종류 채우기
+  for (let i=0;i<20;i++) CCard[i]=BANG;
+  for (let i=20;i<32;i++) CCard[i]=MISS;
+  for (let i=32;i<42;i++) CCard[i]=BEER;
+  CCard[42]=BANK; CCard[43]=BANK;
+  for (let i=44;i<49;i++) CCard[i]=BANK2;
+  for (let i=49;i<52;i++) CCard[i]=GUN;
+  for (let i=52;i<54;i++) CCard[i]=INDIAN;   // 원작 버그(i<5) 수정: 인디언 카드 할당
+  for (let i=54;i<57;i++) CCard[i]=SALOON;
+  for (let i=57;i<64;i++) CCard[i]=BALOU;
+  for (let i=64;i<74;i++) CCard[i]=PANIC;
+  for (let i=74;i<77;i++) CCard[i]=STORE;
+  for (let i=77;i<80;i++) CCard[i]=FIGHT;
+}
+function swap(a,b){ const t=CCard[a]; CCard[a]=CCard[b]; CCard[b]=t; }
+function randomCard(){
+  for (let i=0;i<CARDSIZE;i++)
+    swap(i, (Math.floor(Math.random()*(CARDSIZE-i)))+i);
+}
+function empty_check(){            // 덱 소진 시 재셔플
+  let cnt=0;
+  for (let i=0;i<CARDSIZE;i++) if (CCard[i]!==-1) cnt=1;
+  if (cnt===0){
+    e=0;
+    log("카드를 새로 섞습니다");
+    random(); randomCard();
+  }
+}
+
+/* ---------- 조회/유틸 ---------- */
+function FMT(){ for (let i=0;i<people;i++) if (player[i].turn===1) return i; return 0; }
+function check_maxhp(){ const p=player[FMT()]; return p.hp>=p.mhp ? 1 : 0; }
+function saloon_maxhp(){ for (let i=0;i<people;i++) if (player[i].hp>player[i].mhp) player[i].hp--; }
+
+function find_card(target){        // 현재 차례 플레이어 카드 1장 제거
+  const p=player[FMT()];
+  for (let j=0;j<10;j++) if (p.card[j]===target){ p.card[j]=-1; return; }
+}
+function target_card(target, who){
+  const p=player[who];
+  for (let j=0;j<10;j++) if (p.card[j]===target){ p.card[j]=-1; return; }
+}
+function hasCard(idx, cardType){
+  for (let i=0;i<10;i++) if (player[idx].card[i]===cardType) return true;
+  return false;
+}
+
+function card_draw(py, cnt){
+  for (let i=0;i<cnt;i++){
+    for (let j=0;j<10;j++){
+      if (py.card[j]===-1){
+        empty_check();
+        py.card[j]=CCard[e];
+        CCard[e]=-1;
+        e++;
+        break;
+      }
+    }
+  }
+  start_check();
+}
+
+function check_skill(target){      // 빌리(0)/수지(1) 능력 처리
+  if (player[FMT()].skill===0) bang_check=0;         // 빌리 더 키드
+  if (player[target].skill===1){                     // 수지 라파예트
+    let cnt=0;
+    for (let i=0;i<10;i++) if (player[target].card[i]!==-1){ cnt=1; break; }
+    if (cnt===0){
+      logAppend("\n수지 라파예트의 능력! 카드를 한장 드로우 합니다");
+      card_draw(player[target],1);
+    }
+  }
+}
+function hp_card(py){              // 바트 캐시디(3): 피해 시 드로우
+  if (player[py].skill===3){
+    logAppend("\n 바트 캐시디의 능력! 카드를 한장 드로우 합니다");
+    card_draw(player[py],1);
+  }
+}
+
+/* ============================ 렌더링 ============================ */
+function printhp(hp){ print("HP "); for (let i=0;i<hp;i++) print("□"); }
+
+function printyeokhal(y){
+  if (y===0) P("보안관",1);
+  else if (y===1) P("배신자",5);
+  else if (y===2) P("부관",9);
+  else if (y===3) P("무법자",4);
+}
+function printskill(s){
+  if (s===0) print(" 빌리 더 키드");
+  else if (s===1) print(" 수지 라파예트");
+  else if (s===2) print(" 마사 제인 캐너리");
+  else if (s===3) print("바트 캐시디");
+}
+function printcard(n){
+  switch(n){
+    case BANG:  P("뱅!!",4); break;
+    case MISS:  P("빗나감",1); break;
+    case BEER:  P("맥주",14); break;
+    case BANK:  P("웰스 파고 은행",3); break;
+    case BANK2: P("역마차",3); break;
+    case GUN:   P("기관총",8); break;
+    case INDIAN:P("인디언",6); break;
+    case SALOON:P("주점",10); break;
+    case BALOU: P("캣 벌로우",14); break;
+    case PANIC: P("강탈",12); break;
+    case STORE: P("잡화점",6); break;
+    case FIGHT: P("결투",4); break;
+    default: break;
+  }
+}
+function print_nemo(n){ if (n===1) print("■"); else if (n===0) print("□"); else if (n===2) print("×"); }
+
+function nemo(xx, yy, turn_check){        // 좌석 박스 그리기
+  const kan=10, ytmp=yy, xtmp=xx;
+  gotoxy(xx,yy);
+  for (let i=0;i<kan+4;i++) print_nemo(turn_check);
+  for (let i=0;i<kan+7;i++){ gotoxy(xx,++yy); print_nemo(turn_check); }
+  xx = xx + kan*3 - (kan-6);
+  yy = ytmp;
+  for (let i=0;i<kan+7;i++){ gotoxy(xx,++yy); print_nemo(turn_check); }
+  xx = xtmp;
+  gotoxy(xx,yy);
+  for (let i=0;i<kan+4;i++) print_nemo(turn_check);
+}
+function four(){  nemo(1,1,player[0].turn);nemo(160,1,player[1].turn);nemo(1,35,player[2].turn);nemo(160,35,player[3].turn); }
+function five(){  nemo(40,1,player[0].turn);nemo(120,1,player[1].turn);nemo(1,35,player[2].turn);nemo(78,35,player[3].turn);nemo(160,35,player[4].turn); }
+function six(){   nemo(1,1,player[0].turn);nemo(78,1,player[1].turn);nemo(160,1,player[2].turn);nemo(1,35,player[3].turn);nemo(78,35,player[4].turn);nemo(160,35,player[5].turn); }
+function seven(){ nemo(1,1,player[0].turn);nemo(78,1,player[1].turn);nemo(160,1,player[2].turn);nemo(1,35,player[3].turn);nemo(55,35,player[4].turn);nemo(102,35,player[5].turn);nemo(160,35,player[6].turn); }
+
+function SCcard(x, y, py){
+  for (let i=0;i<10;i++){
+    gotoxy(x, y+i);
+    P(String(i+1), 8);
+    printcard(player[py].card[i]);
+  }
+}
+function print_seat(){
+  for (let i=0;i<people;i++){
+    const p=player[i];
+    if (p.yeokhal===0){
+      gotoxy(p.seat_X, p.seat_Y); printyeokhal(p.yeokhal);
+      gotoxy(p.seat_X+6, p.seat_Y); printskill(p.skill);
+    } else {
+      gotoxy(p.seat_X, p.seat_Y); printskill(p.skill);
+    }
+    // 좌석 번호 + 이름
+    gotoxy(p.seat_X, p.seat_Y+12);
+    P("["+(i+1)+"]", 14);
+    P(" "+p.name, 15);
+    gotoxy(p.seat_X, p.seat_Y+1); printhp(p.hp);
+    SCcard(p.seat_X, p.seat_Y+2, i);
+  }
+  for (let i=0;i<people;i++){
+    if (player[i].turn===2){ gotoxy(player[i].seat_X, player[i].seat_Y); printyeokhal(player[i].yeokhal); }
+  }
+}
+
+function start_check(){
+  check_skill(FMT());
+  cls();
+  if (people===4){
+    four();
+    setSeats([[3,2],[162,2],[3,36],[162,36]]);
+  } else if (people===5){
+    five();
+    setSeats([[42,2],[122,2],[3,36],[80,36],[162,36]]);
+  } else if (people===6){
+    six();
+    setSeats([[3,2],[80,2],[162,2],[3,36],[80,36],[162,36]]);
+  } else if (people===7){
+    seven();
+    setSeats([[3,2],[80,2],[162,2],[3,36],[57,36],[104,36],[162,36]]);
+  }
+  print_seat();
+  gotoxy(66,20); P("상자 왼쪽 상단=역할/캐릭터, 그 밑에 체력, 그 밑에 카드 정렬.",8);
+  gotoxy(66,21); P("공격/대상 지정은 좌석 앞의 [번호]를 입력하세요.",8);
+  flush();
+}
+function setSeats(coords){
+  for (let i=0;i<coords.length;i++){ player[i].seat_X=coords[i][0]; player[i].seat_Y=coords[i][1]; }
+}
+
+/* ---------- 하단 메시지/메뉴 영역 (rows 50~63) ---------- */
+const MSG_TOP = 50;
+function clearMsg(){
+  for (let y=MSG_TOP;y<ROWS;y++) for (let x=0;x<COLS;x++) grid[y][x]=null;
+}
+function log(text){ clearMsg(); gotoxy(1,MSG_TOP+1); setColor(7); print(text); flush(); }
+function logAppend(text){ print(text); flush(); }
+
+function renderMenu(cur){
+  clearMsg();
+  gotoxy(1,MSG_TOP); P("▶ "+player[cur].name+"님 차례", 15);
+  gotoxy(1,MSG_TOP+2); print("무엇을 하시겠습니까?");
+  gotoxy(1,MSG_TOP+3);
+  P("(뱅!! : 0) ",4); P("(빗나감 : 1) ",1); P("(맥주 : 2) ",13);
+  P("(웰스파고은행 : 3) ",3); P("(역마차 : 4) ",3);
+  gotoxy(1,MSG_TOP+4);
+  P("(기관총 : 5) ",8); P("(인디언 : 6) ",6); P("(주점 : 7) ",10); P("(캣 벌로우 : 8) ",14);
+  gotoxy(1,MSG_TOP+5);
+  P("(강탈 : 9) ",12); P("(잡화점 : 10) ",6); P("(결투 : 11) ",4); P("차례 넘기기 : -1",7);
+  flush();
+}
+
+/* ============================ 게임 로직 ============================ */
+class GameOver { constructor(){ this.gameOver=true; } }
+
+function print_result(r){
+  cls();
+  gotoxy(80,28);
+  if (r===0) P("무법자 승리!",4);
+  else if (r===1) P("보안관 승리!",1);
+  else if (r===2) P("배신자 승리!",5);
+  gotoxy(74,31); P("게임 종료 — 새로 시작하려면 페이지를 새로고침하세요.",8);
+  flush();
+  win=1;
+  throw new GameOver();
+}
+function win_check(){
+  let boan=0, moo=0, bae=0, boo=0;
+  for (let i=0;i<people;i++){
+    if (player[i].turn!==2){
+      if (player[i].yeokhal===0) boan++;
+      if (player[i].yeokhal===1) bae++;
+      if (player[i].yeokhal===3) moo++;
+      if (player[i].yeokhal===2) boo++;
+    }
+  }
+  if (bae!==0 && moo===0 && boo===0 && boan===0) print_result(2);   // 배신자
+  else if (boan===0) print_result(0);                               // 무법자
+  else if (moo===0 && bae===0) print_result(1);                     // 보안관
+}
+async function death_check(py){
+  const p=player[py];
+  for (let i=0;i<10;i++){
+    if (p.card[i]===BEER && p.hp===0){
+      log("\n"+p.name+"님: 맥주가 있습니다. 사용하여 체력을 회복시키겠습니까? (Enter)");
+      await anyKey();
+      p.hp++;
+      target_card(BEER, py);
+      check_skill(py);
+      start_check();
+    }
+  }
+  if (p.hp===0){
+    log("\n"+p.name+"님이 죽었습니다!  역할: ");
+    printyeokhal(p.yeokhal);
+    flush();
+    p.turn=2;
+    for (let i=0;i<10;i++) p.card[i]=-1;
+    p.hp=0; p.skill=-1;
+    await sleep(1800);
+    start_check();
+  }
+  win_check();
+}
+
+/* ----- 공격 처리 ----- */
+async function Bang(py){
+  // 공격자 카드 소모 (뱅 또는 마사=빗나감)
+  const me=player[FMT()];
+  for (let i=0;i<10;i++){
+    if (me.skill===2 && me.card[i]===MISS){ find_card(MISS); check_skill(FMT()); break; }
+    else if (me.card[i]===BANG){ find_card(BANG); check_skill(FMT()); break; }
+  }
+  await defend(py, "빗나감", MISS, "BANG");
+}
+async function Gun(py){ await defend(py, "빗나감", MISS, "BANG"); }
+async function Indian(py){
+  find_card(INDIAN); check_skill(FMT());
+  await defend(py, "뱅", BANG, "CUT", true);
+}
+// 방어 카드로 회피 시도 공통 처리
+async function defend(py, dName, defendCard, hitSound, isIndian){
+  const target=player[py];
+  let blocked=false;
+  for (let i=0;i<10;i++){
+    // 마사 제인 캐너리: 뱅↔빗나감 교체 사용
+    const altMatch = (target.skill===2 && target.card[i]===(defendCard===MISS?BANG:MISS));
+    if (target.card[i]===defendCard || altMatch){
+      blocked=true;
+      const verb = isIndian ? "뱅" : "빗나감";
+      log("\n"+target.name+"님 "+verb+"이 있습니다. 막으시겠습니까?\n 예: Enter, 아니오: z");
+      const z=await readChar();
+      if (z==="z"){
+        log("\n"+target.name+"님이 맞았다!");
+        playSound(hitSound);
+        target.hp--;
+        if (target.skill===3) hp_card(py);
+        await sleep(500);
+        await death_check(py);
+        start_check();
+      } else {
+        log("\n"+target.name+"님이 "+verb+"(으)로 피하셨습니다.");
+        target.card[i]=-1;
+        check_skill(py);
+        await sleep(500);
+        playSound("MISS");
+        start_check();
+      }
+      return;
+    }
+  }
+  if (!blocked){
+    log("\n"+target.name+"님이 "+(isIndian?"인디언에게 습격당했다!":"맞았다!"));
+    target.hp--;
+    if (target.skill===3) hp_card(py);
+    await sleep(500);
+    playSound(hitSound);
+    await death_check(py);
+    start_check();
+  }
+}
+
+async function act_bang(){
+  if (bang_check===0){
+    log("\n누구를 쏘시겠습니까? (좌석 번호) || 돌아가기: 0");
+    const target=await readInt();
+    if (target===0){ start_check(); return; }
+    if (target>people || target<1 || player[target-1].hp<=0){
+      log("\n해당 타겟 없음"); await sleep(500); start_check(); return act_bang();
+    }
+    if (player[target-1].turn===1){
+      log("\n자신은 쏠 수 없습니다."); await sleep(500); start_check(); return act_bang();
+    }
+    bang_check=1;
+    log(player[target-1].name+"에게 뱅!");
+    check_skill(FMT());
+    await Bang(target-1);
+  } else {
+    log("뱅은 한턴에 한번만 사용 가능합니다"); await sleep(600);
+  }
+}
+async function act_gun(){
+  find_card(GUN); check_skill(FMT());
+  for (let i=0;i<people;i++) if (player[i].turn===0) await Gun(i);
+}
+async function act_indian(){
+  find_card(INDIAN); check_skill(FMT());
+  playSound("INDIAN"); await sleep(400);
+  for (let i=0;i<people;i++) if (player[i].turn===0) await Indian(i);
+}
+function act_saloon(py){
+  log(player[py].name+"가 주점을 열었습니다. 모두의 HP가 1 회복됩니다.");
+  for (let i=0;i<people;i++) if (player[i].turn!==2){ player[i].hp++; saloon_maxhp(); }
+  find_card(SALOON); check_skill(py);
+  playSound("BEER");
+  start_check();
+}
+function act_Store(py){
+  log(player[py].name+"가 잡화점을 열었습니다. 모두에게 카드 한장씩 지급합니다.");
+  playSound("COIN");
+  for (let i=0;i<people;i++) if (player[i].turn!==2) card_draw(player[i],1);
+  find_card(STORE); check_skill(py);
+  start_check();
+}
+async function act_beer(){
+  if (check_maxhp()===1){
+    log("이미 최대 체력입니다. 마시겠습니까?\n 예: z, 아니오: Enter");
+    const tp=await readChar();
+    if (tp==="z"){
+      log("맥주를 마십니다"); await sleep(600); playSound("BEER");
+      find_card(BEER); check_skill(FMT()); start_check();
+    } else {
+      log("맥주를 안마셨습니다."); await sleep(600); start_check();
+    }
+    return;
+  } else {
+    player[FMT()].hp++;
+  }
+  log("체력을 회복합니다");
+  find_card(BEER); check_skill(FMT());
+  await sleep(400); playSound("BEER");
+  start_check();
+}
+async function Cat_balou(){
+  log("누구의 카드를 제거할까요? (좌석 번호) || 돌아가기: 0");
+  const tp=await readInt();
+  if (tp===0){ start_check(); return; }
+  if (tp>people || tp<1 || player[tp-1].hp<=0){ log("\n해당 타겟 없음"); await sleep(500); start_check(); return Cat_balou(); }
+  if (player[tp-1].turn===1){ log("\n자신의 카드는 제거할 수 없습니다."); await sleep(500); start_check(); return Cat_balou(); }
+  find_card(BALOU); check_skill(FMT());
+  await act_cat(tp-1);
+}
+async function act_cat(py){
+  for (let i=0;i<10;i++) if (player[py].card[i]!==-1){ player[py].card[i]=-1; break; }
+  log(player[py].name+"님의 카드를 제거합니다.");
+  playSound("CAT"); await sleep(600);
+  check_skill(py); start_check();
+}
+async function panic(){
+  log("누구의 카드를 뺏어올까요? (좌석 번호) || 돌아가기: 0");
+  const tp=await readInt();
+  if (tp===0){ start_check(); return; }
+  if (tp>people || tp<1 || player[tp-1].hp<=0){ log("\n해당 타겟 없음"); await sleep(500); start_check(); return panic(); }
+  if (player[tp-1].turn===1){ log("\n자신의 카드는 뺏을 수 없습니다."); await sleep(500); start_check(); return panic(); }
+  find_card(PANIC);
+  await act_Panic(tp-1);
+}
+async function act_Panic(py){
+  let ran=-1;
+  for (let i=0;i<10;i++) if (player[py].card[i]!==-1){ ran=player[py].card[i]; player[py].card[i]=-1; break; }
+  if (ran!==-1){
+    for (let i=0;i<10;i++) if (player[FMT()].card[i]===-1){ player[FMT()].card[i]=ran; break; }
+  }
+  log(player[py].name+"님의 카드를 뺏어옵니다.");
+  await sleep(700);
+  check_skill(py); start_check();
+}
+async function act_fight(){
+  find_card(FIGHT); check_skill(FMT());
+  log("싸울 대상을 정하세요. (좌석 번호) || 돌아가기: 0");
+  let target=await readInt();
+  if (target===0){ start_check(); return; }
+  if (target>people || target<1 || player[target-1].hp<=0){ log("\n해당 타겟 없음"); await sleep(500); start_check(); return act_fight(); }
+  if (player[target-1].turn===1){ log("\n자신과는 결투할 수 없습니다."); await sleep(500); start_check(); return act_fight(); }
+  target--;
+  playSound("INDIAN"); await sleep(400);
+  const hasBang = idx => { for (let i=0;i<10;i++){ if (player[idx].card[i]===BANG || (player[idx].skill===2 && player[idx].card[i]===MISS)) return true; } return false; };
+  const throwBang = idx => {
+    for (let i=0;i<10;i++){
+      if (player[idx].skill===2 && player[idx].card[i]===MISS){ target_card(MISS,idx); check_skill(idx); return; }
+      else if (player[idx].card[i]===BANG){ target_card(BANG,idx); check_skill(idx); return; }
+    }
+  };
+  while (true){
+    // 상대 차례
+    if (hasBang(target)){
+      log("\n"+player[target].name+"님, 뱅을 내겠습니까? 예: Enter, 아니오: z");
+      const an=await readChar();
+      if (an!=="z"){ log("뱅을 냈다!"); await sleep(300); throwBang(target); start_check(); }
+      else { log(player[target].name+"님이 결투에서 패배했습니다..."); player[target].hp--; if (player[target].skill===3) hp_card(target); await death_check(target); await sleep(600); break; }
+    } else {
+      log("더이상 뱅이 없습니다! "+player[target].name+"님이 결투에서 패배했습니다...");
+      player[target].hp--; if (player[target].skill===3) hp_card(target); await death_check(target); await sleep(600); break;
+    }
+    // 내 차례
+    const me=FMT();
+    if (hasBang(me)){
+      log("\n"+player[me].name+"님, 뱅을 내겠습니까? 예: Enter, 아니오: z");
+      const an=await readChar();
+      if (an!=="z"){ log("뱅을 냈다!"); throwBang(me); await sleep(300); start_check(); }
+      else { log(player[me].name+"님이 결투에서 패배했습니다..."); player[me].hp--; if (player[me].skill===3) hp_card(me); await death_check(me); await sleep(600); break; }
+    } else {
+      log("더이상 뱅이 없습니다! "+player[me].name+"님이 결투에서 패배했습니다...");
+      player[me].hp--; if (player[me].skill===3) hp_card(me); await death_check(me); await sleep(600); break;
+    }
+  }
+}
+
+/* ----- 턴 진행 / 카드 버리기 ----- */
+async function throw_card(py){
+  start_check();
+  clearMsg();
+  gotoxy(1,MSG_TOP); print("무엇을 버리시겠습니까?");
+  gotoxy(1,MSG_TOP+1);
+  P("(뱅!! : 0) ",4); P("(빗나감 : 1) ",1); P("(맥주 : 2) ",13);
+  P("(웰스파고은행 : 3) ",3); P("(역마차 : 4) ",3);
+  gotoxy(1,MSG_TOP+2);
+  P("(기관총 : 5) ",8); P("(인디언 : 6) ",6); P("(주점 : 7) ",10); P("(캣 벌로우 : 8) ",14);
+  gotoxy(1,MSG_TOP+3);
+  P("(강탈 : 9) ",12); P("(잡화점 : 10) ",6); P("(결투 : 11) ",4);
+  flush();
+  const a=await readInt();
+  let done=false;
+  for (let i=0;i<10;i++){ if (py.card[i]===a && a!==-1){ py.card[i]=-1; done=true; break; } }
+  if (!done){ log("\n그런 카드는 없습니다!"); await sleep(500); start_check(); await throw_card(py); }
+}
+async function hpcard(py){
+  let cnt=0;
+  for (let i=0;i<10;i++) if (py.card[i]!==-1) cnt++;
+  while (cnt>py.hp){
+    log("\n카드가 체력보다 많습니다. 카드를 버리십시오");
+    await sleep(600);
+    await throw_card(py);
+    start_check();
+    cnt--;
+  }
+}
+function turn(){
+  let k=FMT();
+  bang_check=0;
+  player[k].turn=0;
+  if (k+1>=people) k=-1;
+  while (player[k+1].turn===2){ k++; if (k+1>=people) k=-1; }
+  player[k+1].turn=1;
+}
+async function charre(){
+  log("\n차례를 넘기시겠습니까? 계속하기: Enter / 차례 넘기기: z");
+  const h=await readChar();
+  if (h==="z"){
+    await hpcard(player[FMT()]);
+    tmp2=0;
+    turn();
+    return true;
+  }
+  return false;
+}
+
+/* ----- 한 턴의 한 동작 (원작 act() 1회분) ----- */
+async function act(){
+  start_check();
+  const cur=FMT();
+  if (tmp2===0){
+    log("\n"+player[cur].name+"님 차례! 드로우: Enter");
+    await anyKey();
+    card_draw(player[cur],2);
+    tmp2=1;
+    start_check();
+  }
+  renderMenu(cur);
+  const select=await readInt();
+  const me=FMT();
+
+  switch(select){
+    case -1: await charre(); break;
+
+    case BANG: {
+      let tm = hasCard(me,BANG) ? 1 : 0;
+      if (player[me].skill===2){ /* 마사: 빗나감을 뱅으로 */ tm = hasCard(me,MISS) ? 1 : tm; }
+      if (tm===0){ log("뱅을 가지고 있지 않습니다."); await sleep(500); break; }
+      await act_bang();
+      break;
+    }
+    case MISS:
+      // 원작: 자기 턴에 빗나감은 그냥 사용 불가(넘어감)
+      break;
+    case BEER:
+      if (!hasCard(me,BEER)){ log("맥주를 가지고 있지 않습니다."); await sleep(500); break; }
+      await act_beer();
+      break;
+    case BANK:
+      if (!hasCard(me,BANK)){ log("웰스 파고 은행을 가지고 있지 않습니다."); await sleep(500); break; }
+      for (let j=0;j<10;j++){ if (player[me].card[j]===BANK){ player[me].card[j]=-1; card_draw(player[me],3); break; } }
+      await sleep(400); playSound("COIN");
+      break;
+    case BANK2:
+      if (!hasCard(me,BANK2)){ log("역마차를 가지고 있지 않습니다."); await sleep(500); break; }
+      for (let j=0;j<10;j++){ if (player[me].card[j]===BANK2){ player[me].card[j]=-1; card_draw(player[me],2); break; } }
+      await sleep(400); playSound("HORSE");
+      break;
+    case GUN:
+      if (!hasCard(me,GUN)){ log("기관총을 가지고 있지 않습니다."); await sleep(500); break; }
+      await act_gun();
+      break;
+    case INDIAN:
+      if (!hasCard(me,INDIAN)){ log("인디언을 가지고 있지 않습니다."); await sleep(500); break; }
+      await act_indian();
+      break;
+    case SALOON:
+      if (!hasCard(me,SALOON)){ log("주점을 가지고 있지 않습니다."); await sleep(500); break; }
+      act_saloon(me);
+      break;
+    case BALOU:
+      if (!hasCard(me,BALOU)){ log("캣 벌로우를 가지고 있지 않습니다."); await sleep(500); break; }
+      await Cat_balou();
+      break;
+    case PANIC:
+      if (!hasCard(me,PANIC)){ log("강탈을 가지고 있지 않습니다."); await sleep(500); break; }
+      await panic();
+      break;
+    case STORE:
+      if (!hasCard(me,STORE)){ log("잡화점을 가지고 있지 않습니다."); await sleep(500); break; }
+      act_Store(me);
+      break;
+    case FIGHT:
+      if (!hasCard(me,FIGHT)){ log("결투를 가지고 있지 않습니다."); await sleep(500); break; }
+      await act_fight();
+      break;
+    default:
+      log("잘못 된 입력 입니다"); await sleep(500);
+  }
+}
+
+/* ---------- 역할 배분 ---------- */
+function yeokhal(n){
+  boan_num=baesin_num=boo_num=mubub_num=0;
+  if (n===4){ boan_num=1; baesin_num=1; mubub_num=2; }
+  else if (n===5){ boan_num=1; baesin_num=1; boo_num=1; mubub_num=2; }
+  else if (n===6){ boan_num=1; baesin_num=1; boo_num=1; mubub_num=3; }
+  else if (n===7){ boan_num=1; baesin_num=1; boo_num=2; mubub_num=3; }
+}
+
+/* ---------- 시작 화면(로고) ---------- */
+async function intro(){
+  cls();
+  let x=30, y=3;
+  setColor(8);
+  const horse=[
+"                                                                                                                    ■   ",
+"          □             □□□□□□□□□□□□□□□□□□□□□■■■■■■■■■■■■■■■■■■■■■■■■■■■",
+"          □□   □□□□□□□□□□□□□□□□□□□□□□□□□■■■■■■■■■■■■■■■■■■■■■■■■■■■",
+"           □□□ □□□□□□□□□□□□□□□□□□□□□□□□□■■■■■■■■■■■■■■■■■■■■■■■■■■■",
+"           □□□□□□□□□□□□□□□□□□□□□□□□□□□□□",
+"       ■■■■■■■■□□□□□□□□□□□□□□□□□□□□□□□",
+"         ■■■■■■■□□□□□□□□□□□□□□□□□□□□□□□",
+"       ■■■■■■■■□□□□□□□□□□□□□□□□□□□□□□□",
+"     ■■■■■■■■■□□□□□□□□□□□□□□□□□□□□□□□",
+"     ■■■■■■■■■□□□□□□□□□□□□□□□□□□□□□□□",
+"     ■■■■■■■■■□□□□□□□□□□□□□□□□□□□□□□□",
+"     ■■■■■■■■■□□□□□□□□□□□□□□□□□□□□□□□",
+"   ■■■■■■■■■■    □□       ■■■       □□",
+" ■■■■■■■■■■■     □□       ■■        □□",
+" ■■■■■■■■■■■     □□       ■         □□",
+"■■■■■■■■■■        □□       ■       □□",
+"■■■■■■■               □□              □□",
+"■■■■■■■                 □□□        □□",
+"■■■■■■■                    □□□□□□",
+"■■■■■■■","■■■■■■■","■■■■■■■","■■■■■■■","■■■■■■■",
+  ];
+  for (const line of horse){ gotoxy(x,y++); print(line); }
+
+  // BANG 글자
+  x=88; y=13; setColor(4);
+  const bangArt=[
+"■■■■■    ■              ■         ■      ■■■■        ■■  ■■",
+" ■      ■    ■■            ■■       ■     ■      ■       ■■  ■■",
+"  ■       ■   ■ ■           ■ ■      ■   ■          ■     ■■  ■■",
+"   ■      ■    ■   ■         ■  ■     ■  ■            ■    ■■  ■■",
+"    ■■■■      ■    ■        ■   ■    ■  ■                  ■■  ■■",
+"     ■      ■    ■■■■■      ■    ■   ■   ■       ■■■    ■■  ■■",
+"      ■       ■   ■        ■    ■     ■  ■   ■           ■   ",
+"       ■      ■    ■         ■   ■      ■ ■     ■         ■    ■■  ■■",
+"        ■■■■      ■           ■ ■       ■■       ■■■■■     ■■  ■■",
+  ];
+  for (const line of bangArt){ gotoxy(x,y++); print(line); }
+  setColor(7);
+  gotoxy(x,++y);
+  gotoxy(x,++y); print("■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■");
+  y+=3;
+  gotoxy(x-15,++y); P("게임 시작: 아무키나 누르십시오(Enter)   게임 종료: z   도움말: c", 15);
+  flush();
+
+  const h=await readChar();
+  if (h==="z"){ cls(); gotoxy(80,30); print("게임을 종료합니다."); flush(); throw new GameOver(); }
+  if (h==="c"){ await help(); return intro(); }
+}
+
+async function help(){
+  cls();
+  setColor(7);
+  let y=1;
+  const lines=[
+    "'뱅'은 4 ~ 7명이 할 수 있는 게임입니다. 직업 4개, 캐릭터 능력으로 구성됩니다.",
+    "직업: 보안관 / 무법자 / 배신자 / 부관. 보안관은 체력이 하나 더 많습니다.",
+    "보안관은 무법자와 배신자를 모두 죽이면 승리하고, 무법자는 보안관을 죽이면 승리합니다.",
+    "배신자는 자신 이외의 모든 플레이어를 죽이면 승리, 부관은 보안관이 승리할 시 함께 승리합니다.",
+    "",
+    "※ 카드 설명",
+    "뱅 : 원하는 플레이어의 체력을 1 깎습니다. 한 턴에 한 번만 사용(빌리 더 키드는 무제한).",
+    "빗나감 : 뱅/기관총 공격을 회피합니다.",
+    "맥주 : 체력을 1 회복. 이미 최대면 카드만 소모됩니다.",
+    "웰스파고은행 : 카드 3장 드로우. 역마차 : 카드 2장 드로우.",
+    "기관총 : 자신을 제외한 모두의 체력 1 감소(빗나감으로 회피).",
+    "인디언 : 자신을 제외한 모두의 체력 1 감소(뱅으로 회피).",
+    "주점 : 모두의 체력 1 회복(최대 체력 초과 불가).",
+    "캣 벌로우 : 대상의 카드 한 장 제거. 강탈 : 대상의 카드 한 장을 뺏어옴.",
+    "잡화점 : 모두에게 카드 한 장 지급. 결투 : 대상과 번갈아 뱅을 내다 못 내면 패배.",
+    "",
+    "※ 캐릭터 설명",
+    "빌리 더 키드 : 뱅을 제한 없이 사용. 수지 라파예트 : 손에 카드가 없으면 즉시 1장 드로우.",
+    "마사 제인 캐너리 : 뱅을 빗나감으로, 빗나감을 뱅으로 사용. 바트 캐시디 : 피해를 입으면 1장 드로우.",
+    "",
+    "메인 화면으로: 아무키나 누르십시오(Enter)",
+  ];
+  for (const l of lines){ gotoxy(2,y++); print(l); }
+  flush();
+  await anyKey();
+}
+
+/* ---------- 인원/이름 입력 ---------- */
+async function setup(){
+  cls(); flush();
+  let cnt;
+  while (true){
+    log("게임을 할 인원수를 입력해 주십시오 (4~7): ");
+    cnt=await readInt();
+    if (cnt<4){ log("뱅은 4명부터 할 수 있습니다."); await sleep(900); continue; }
+    if (cnt>7){ log("뱅은 7명까지만 할 수 있습니다."); await sleep(900); continue; }
+    log(cnt+"명에서 시작합니다. 맞나요?  네: Enter / 아니요: 0");
+    const a=await readInt();
+    if (a===0) continue;
+    break;
+  }
+  people=cnt;
+  for (let i=0;i<cnt;i++){
+    log("플레이어["+(i+1)+"]의 이름 : ");
+    let nm=await readLine();
+    if (!nm) nm="P"+(i+1);
+    player[i].name=nm.slice(0,16);
+  }
+  for (let i=3;i>0;i--){ log(i+"초 후 시작합니다..."); await sleep(700); }
+  yeokhal(cnt);
+}
+
+/* ---------- 역할/능력/카드 배분 + 공개 ---------- */
+async function dealAndReveal(){
+  // 카드 배열 초기화
+  for (let i=0;i<7;i++) for (let j=0;j<10;j++) player[i].card[j]=-1;
+
+  // 역할 랜덤 순열
+  const idxs=[];
+  for (let i=0;i<people;i++) idxs.push(i);
+  for (let i=people-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [idxs[i],idxs[j]]=[idxs[j],idxs[i]]; }
+  let p=0;
+  for (let j=0;j<boan_num;j++) player[idxs[p++]].yeokhal=0;
+  for (let j=0;j<baesin_num;j++) player[idxs[p++]].yeokhal=1;
+  for (let j=0;j<boo_num;j++) player[idxs[p++]].yeokhal=2;
+  for (let j=0;j<mubub_num;j++) player[idxs[p++]].yeokhal=3;
+
+  // 역할 공개 (한 명씩)
+  for (let i=0;i<people;i++){
+    cls();
+    gotoxy(6,3); P(player[i].name+"님의 역할", 15);
+    gotoxy(6,5); printyeokhal(player[i].yeokhal);
+    gotoxy(6,7); print("다음 플레이어 보기: 아무키나 누르십시오(Enter)");
+    flush();
+    await anyKey();
+  }
+
+  // 능력 배정
+  for (let i=0;i<people;i++) player[i].skill=Math.floor(Math.random()*4);
+  cls();
+  let y=2;
+  for (let i=0;i<people;i++){
+    gotoxy(4,y++); P(player[i].name+"의 능력:", 15); printskill(player[i].skill);
+  }
+  gotoxy(4,++y); print("카드 보기: 아무키나 누르십시오(Enter)");
+  flush();
+  await anyKey();
+
+  // 체력 지급(모두 10, 보안관 +1)
+  for (let i=0;i<people;i++){ player[i].hp=10; player[i].mhp=10; player[i].turn=0; }
+  for (let i=0;i<people;i++){
+    if (player[i].yeokhal===0){ player[i].hp++; player[i].mhp++; player[i].turn=1; break; }
+  }
+
+  // 초반 카드 지급(원작: hp만큼, 슬롯 10칸 한도)
+  for (let i=0;i<people;i++){
+    const n=Math.min(player[i].hp,10);
+    for (let j=0;j<n;j++){ empty_check(); player[i].card[j]=CCard[e]; CCard[e]=-1; e++; }
+  }
+
+  // 카드 공개
+  cls();
+  y=1;
+  for (let i=0;i<people;i++){
+    gotoxy(2,y++); P(player[i].name+"의 카드:", 15);
+    gotoxy(2,y++);
+    for (let j=0;j<10;j++){ if (player[i].card[j]!==-1){ print(" "); printcard(player[i].card[j]); } }
+    y++;
+  }
+  gotoxy(2,++y); P("게임 시작: 아무키나 누르십시오(Enter)", 15);
+  flush();
+  await anyKey();
+}
+
+/* ============================ 메인 ============================ */
+async function main(){
+  try{
+    random();
+    randomCard();
+    await intro();
+    await setup();
+    await dealAndReveal();
+    playSound("COIN");
+    start_check();
+    while (!win){ await act(); }
+  }catch(ex){
+    if (ex instanceof GameOver) return;
+    throw ex;
+  }
+}
+
+// 로딩 안내
+cls();
+gotoxy(80,28); P("BANG — 아래 입력창에 아무거나 치고 Enter를 눌러 시작", 14);
+flush();
+cmd.focus();
+// 첫 입력을 소모(오디오 컨텍스트 활성화 겸)
+(async () => {
+  await askInput();
+  try{ if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  main();
+})();
+</script>

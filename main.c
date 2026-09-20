@@ -1,11 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <Windows.h>
-
-#include<mmsystem.h>
-#pragma comment(lib, "winmm.lib")
-#include "Mmsystem.h"
-#include "Digitalv.h"
+#include "bang_compat.h"   /* Windows 콘솔 API 호환 레이어 (macOS/Linux). 원본은 <Windows.h> 등 */
 MCI_OPEN_PARMS m_mciOpenParms;
 MCI_PLAY_PARMS m_mciPlayParms;
 DWORD m_dwDeviceID;
@@ -25,6 +20,18 @@ int dwID;
 #define BANG_CAT "C:\\Users\\user\\Desktop\\Bang\\BANG_CAT.wav"
 
 
+/* 원본에서는 아래에 있던 정의를 clang 호환을 위해 프로토타입 앞으로 이동(내용 동일) */
+struct Player {
+	char name[20];// 플레이어 이름
+	int yeokhal;// 역할
+	int skill;// 능력
+	int card[10];// 카드 card[카드 칸]
+	int hp;// 체력
+	int turn;
+	int seat_X;
+	int seat_Y;
+	int mhp;
+};
 int boan_num = 0, baesin_num = 0,
 boo_num = 0, mubub_num = 0;
 int n, peeple, win = 0, mh = 0;
@@ -106,17 +113,6 @@ enum skill {
 	마사_제인_캐너리,
 	바트_캐시디,
 	skill_amount
-};
-struct Player {
-	char name[20];// 플레이어 이름
-	int yeokhal;// 역할
-	int skill;// 능력
-	int card[10];// 카드 card[카드 칸]
-	int hp;// 체력
-	int turn;
-	int seat_X;
-	int seat_Y;
-	int mhp;
 };
 struct Player player[7];
 int main() {

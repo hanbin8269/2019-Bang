@@ -1,0 +1,4 @@
+bang
+*.o
+.DS_Store
+.claude/
